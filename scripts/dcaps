@@ -1,0 +1,44 @@
+#!/bin/sh
+# Talk to Dynamic Caps from a terminal or script.
+usage() {
+    cat >&2 <<'TEXT'
+dcaps on NAME [SECONDS]    turn a signal on
+dcaps off NAME             turn it off
+dcaps flash [TIMES]        blink now
+dcaps run NAME COMMAND...  signal on while a command runs, then 2 blinks if it worked, 6 if not
+TEXT
+    exit 64
+}
+check_name() {
+    case "$1" in
+        ''|*[!A-Za-z0-9._-]*) echo "dcaps: use only letters, numbers, dot, dash and underscore in names" >&2; exit 64 ;;
+    esac
+}
+check_number() {
+    case "$1" in ''|*[!0-9]*) echo "dcaps: '$1' is not a whole number" >&2; exit 64 ;; esac
+}
+send() { open -g "dynamiccaps://$1"; }
+
+[ $# -gt 0 ] || usage
+action=$1
+shift
+case "$action" in
+    on)
+        check_name "$1"
+        if [ $# -gt 1 ]; then check_number "$2"; send "on/$1?for=$2"; else send "on/$1"; fi ;;
+    off) check_name "$1"; send "off/$1" ;;
+    flash) check_number "${1:-2}"; send "flash?times=${1:-2}" ;;
+    run)
+        check_name "$1"
+        [ $# -gt 1 ] || usage
+        name=$1
+        shift
+        send "on/$name"
+        trap 'send "off/$name"; exit 130' INT TERM
+        "$@"
+        status=$?
+        send "off/$name"
+        if [ $status -eq 0 ]; then send "flash?times=2"; else send "flash?times=6"; fi
+        exit $status ;;
+    *) usage ;;
+esac
