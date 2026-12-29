@@ -13,6 +13,7 @@ final class Sensors {
     private var lastCPU: (busy: Double, total: Double)?
     private var cpu = 0.0
     private var offline = false
+    private let claude = ClaudeWatcher()
     private let network = NWPathMonitor()
 
     init() {
@@ -27,6 +28,9 @@ final class Sensors {
     /// Reads only what the given triggers need.
     func read(for kinds: Set<Trigger.Kind>) -> World {
         var world = World()
+        if kinds.contains(.claudeCoding) || kinds.contains(.claudeOpen) {
+            (world.claudeOpen, world.claudeCoding) = claude.read()
+        }
         if kinds.contains(.appInFront) {
             noteFrontApp(NSWorkspace.shared.frontmostApplication)
             world.frontApp = frontApp

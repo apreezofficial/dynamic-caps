@@ -142,6 +142,37 @@ import Testing
     }
 }
 
+@Suite struct ClaudeSessionTests {
+    private func working(_ lines: String...) -> Bool? {
+        ClaudeSession.isWorking(tail: Data(lines.joined(separator: "\n").utf8))
+    }
+    private let prompt = #"{"type":"user","message":{"content":"fix the bug"}}"#
+    private let tool = #"{"type":"assistant","message":{"stop_reason":"tool_use","content":[{"type":"tool_use","name":"Bash"}]}}"#
+    private let result = #"{"type":"user","message":{"content":[{"type":"tool_result","content":"ok"}]}}"#
+    private let done = #"{"type":"assistant","message":{"stop_reason":"end_turn","content":[{"type":"text","text":"Done"}]}}"#
+    private let note = #"{"type":"last-prompt"}"#
+
+    @Test func workingUntilTheTurnEnds() {
+        #expect(working(prompt) == true)
+        #expect(working(prompt, tool) == true)
+        #expect(working(prompt, tool, result, note) == true)
+        #expect(working(prompt, tool, result, done, note) == false)
+        #expect(working(done, prompt) == true)
+    }
+
+    @Test func interruptionsAndLocalCommandsAreNotWork() {
+        #expect(working(tool, #"{"type":"user","message":{"content":[{"type":"text","text":"[Request interrupted by user]"}]}}"#) == false)
+        #expect(working(done, #"{"type":"user","message":{"content":"<command-name>/clear</command-name>"}}"#) == false)
+        #expect(working(done, #"{"type":"user","isMeta":true,"message":{"content":"note"}}"#) == false)
+    }
+
+    @Test func cutOffOrMissingMessages() {
+        #expect(working(#"ge":{"content":"half a line"}}"#, done) == false)
+        #expect(working(note) == nil)
+        #expect(working("") == nil)
+    }
+}
+
 @Suite struct SignalTests {
     private func parse(_ text: String) -> SignalCommand? { URL(string: text).flatMap(SignalCommand.init(url:)) }
 

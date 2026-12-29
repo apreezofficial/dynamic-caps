@@ -2,7 +2,7 @@ import Foundation
 
 public struct Trigger: Codable, Equatable, Sendable {
     public enum Kind: String, Codable, CaseIterable, Sendable {
-        case appInFront, appRunning, microphone, camera, batteryLow, charging, cpuBusy, offline, schedule, signal
+        case claudeCoding, claudeOpen, appInFront, appRunning, microphone, camera, batteryLow, charging, cpuBusy, offline, schedule, signal
     }
 
     public var kind: Kind
@@ -27,6 +27,8 @@ public struct Trigger: Codable, Equatable, Sendable {
 
     public func isActive(in world: World) -> Bool {
         switch kind {
+        case .claudeCoding: return world.claudeCoding
+        case .claudeOpen: return world.claudeOpen
         case .appInFront: return !appID.isEmpty && world.frontApp == appID
         case .appRunning: return !appID.isEmpty && world.runningApps.contains(appID)
         case .microphone: return world.microphone
@@ -45,6 +47,8 @@ public struct Trigger: Codable, Equatable, Sendable {
 
 /// Everything the rules can react to, at one moment.
 public struct World: Equatable, Sendable {
+    public var claudeCoding = false
+    public var claudeOpen = false
     public var frontApp: String?
     public var runningApps: Set<String> = []
     public var microphone = false
@@ -102,6 +106,7 @@ public struct Config: Codable, Equatable, Sendable {
     public init(rules: [Rule] = Config.starterRules) { self.rules = rules }
 
     public static let starterRules = [
+        Rule(trigger: Trigger(.claudeCoding), pattern: LightPattern(.pulse)),
         Rule(trigger: Trigger(.signal, signal: "busy"), pattern: LightPattern(.pulse)),
         Rule(trigger: Trigger(.microphone), pattern: LightPattern(.solid)),
         Rule(trigger: Trigger(.batteryLow, percent: 20), pattern: LightPattern(.blink)),

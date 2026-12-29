@@ -82,7 +82,7 @@ struct RuleEditor: View {
                 Button("Copy", systemImage: "doc.on.doc") { copyLink() }
                     .disabled(SignalCommand.clean(rule.trigger.signal) == nil)
             }
-        case .microphone, .camera, .charging, .offline:
+        case .claudeCoding, .claudeOpen, .microphone, .camera, .charging, .offline:
             EmptyView()
         }
     }

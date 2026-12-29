@@ -9,6 +9,8 @@ extension LightPattern.Kind {
 extension Trigger.Kind {
     var title: String {
         switch self {
+        case .claudeCoding: "Claude is coding"
+        case .claudeOpen: "Claude is open"
         case .appInFront: "App in front"
         case .appRunning: "App is open"
         case .microphone: "Mic in use"
@@ -24,6 +26,8 @@ extension Trigger.Kind {
 
     var symbol: String {
         switch self {
+        case .claudeCoding: "chevron.left.forwardslash.chevron.right"
+        case .claudeOpen: "sparkle"
         case .appInFront: "macwindow"
         case .appRunning: "app.badge.checkmark"
         case .microphone: "mic.fill"
